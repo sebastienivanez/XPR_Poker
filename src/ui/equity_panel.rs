@@ -68,6 +68,15 @@ pub fn equity_panel(ui: &mut Ui, result: &EquityResult) {
             ui.label("Total boards:");
             ui.label(RichText::new(format!("{}", result.total_boards)).monospace());
         });
+        ui.horizontal(|ui| {
+            ui.label("Temps de calcul:");
+            let time_str = if result.duration_ms >= 1000 {
+                format!("{:.1} s", result.duration_ms as f64 / 1000.0)
+            } else {
+                format!("{} ms", result.duration_ms)
+            };
+            ui.label(RichText::new(time_str).monospace().color(Color32::YELLOW));
+        });
     });
 }
 

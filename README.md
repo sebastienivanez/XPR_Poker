@@ -16,12 +16,24 @@ Calculateur d'equity Texas Hold'em par **énumération exacte**.
 
 ## Performance
 
-| Street | Combinaisons | Temps (release) |
-|--------|-------------|-----------------|
-| Pré-flop | C(48,5) = 1 712 304 | ~20 sec |
-| Flop | C(45,2) = 990 | instantané |
-| Turn | C(44,1) = 44 | instantané |
-| River | 1 | instantané |
+Deux modes de calcul sélectionnables dans l'interface :
+
+| Street | Combinaisons | Classique | ⚡ Lookup + Rayon |
+|--------|-------------|-----------|-------------------|
+| Pré-flop | C(48,5) = 1 712 304 | ~19 sec | **~0,8 sec** (×24) |
+| Flop | C(45,2) = 990 | instantané | instantané |
+| Turn | C(44,1) = 44 | instantané | instantané |
+| River | 1 | instantané | instantané |
+
+### Mode « Classique »
+Évaluation algorithmique de chaque main (7 cartes → 21 combinaisons de 5 évaluées une par une).
+
+### Mode « ⚡ Lookup »
+- **Table de lookup** : les C(52,5) = 2 598 960 mains de 5 cartes sont pré-calculées au premier lancement (~10 Mo en mémoire), indexées par *combination ranking* (combinadic) → évaluation en O(1)
+- **Bitmasks** : les mains sont représentées en `u64` (52 bits)
+- **Rayon** : énumération des boards parallélisée sur tous les cœurs CPU
+
+Les deux modes énumèrent tous les boards possibles → résultats **strictement identiques** (vérifié par tests).
 
 ## Utilisation
 
@@ -62,7 +74,8 @@ src/
 │   ├── card.rs          # Card, Rank, Suit
 │   ├── deck.rs          # Deck, bitmasks
 │   ├── hand.rs          # Évaluateur de mains (5-7 cartes)
-│   ├── equity.rs        # Calcul d'equity par énumération
+│   ├── lookup.rs        # Table de lookup + combination ranking
+│   ├── equity.rs        # Calcul d'equity (2 modes : classic / lookup)
 │   └── game.rs          # État du jeu
 └── ui/
     ├── card_picker.rs   # Widget de sélection de cartes

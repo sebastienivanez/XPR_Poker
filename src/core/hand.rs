@@ -97,7 +97,7 @@ fn find_straight(ranks_present: &[bool; 15]) -> Option<u8> {
 }
 
 /// Évaluer exactement 5 cartes.
-fn evaluate_5(cards: &[Card; 5]) -> HandValue {
+pub fn evaluate_5(cards: &[Card; 5]) -> HandValue {
     let counts = count_ranks(cards);
 
     // Présence de chaque rang

@@ -1,7 +1,7 @@
 //! État du jeu : joueurs, board, street.
 
 use super::card::Card;
-use super::equity::{calculate_equity, current_street, EquityResult, Street};
+use super::equity::{calculate_equity, current_street, CalcMode, EquityResult, Street};
 
 /// Un joueur avec ses 2 cartes (peuvent être saisies séparément).
 #[derive(Debug, Clone)]
@@ -51,6 +51,7 @@ pub struct GameState {
     pub player1: Player,
     pub player2: Player,
     pub board: Vec<Card>,
+    pub calc_mode: CalcMode,
 }
 
 impl GameState {
@@ -59,6 +60,7 @@ impl GameState {
             player1: Player::new("Joueur 1"),
             player2: Player::new("Joueur 2"),
             board: Vec::with_capacity(5),
+            calc_mode: CalcMode::Classic,
         }
     }
 
@@ -142,14 +144,14 @@ impl GameState {
         self.player1.has_all_cards() && self.player2.has_all_cards()
     }
 
-    /// Calculer l'equity actuelle.
+    /// Calculer l'equity actuelle avec le mode configuré.
     pub fn calculate_equity(&self) -> Option<EquityResult> {
         if !self.can_calculate() {
             return None;
         }
         let p1 = self.player1.cards()?;
         let p2 = self.player2.cards()?;
-        Some(calculate_equity(&p1, &p2, &self.board))
+        Some(calculate_equity(&p1, &p2, &self.board, self.calc_mode))
     }
 
     /// Réinitialiser complètement la main.
