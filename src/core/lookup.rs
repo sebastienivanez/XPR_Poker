@@ -135,11 +135,54 @@ pub fn compact_score(score: u64) -> u32 {
 // Table de lookup globale (initialisée au premier accès)
 // ============================================================================
 
-/// Table de lookup : rang de combinaison de 5 cartes → score u32.
-///
-/// Initialisée paresseusement au premier accès (~2-5 secondes).
-/// Taille : 2 598 960 entrées × 4 octets ≈ 10 Mo.
-pub static LOOKUP_TABLE: Lazy<Vec<u32>> = Lazy::new(|| {
+/// Magic bytes identifiant le fichier de cache (et sa version de format).
+const CACHE_MAGIC: &[u8; 8] = b"XPRLKUP1";
+
+/// Taille attendue du fichier de cache : magic + C(52,5) u32 little-endian.
+const CACHE_FILE_SIZE: usize = 8 + NUM_5_CARD_HANDS * 4;
+
+/// Chemin du fichier de cache, à côté de l'exécutable.
+fn cache_file_path() -> std::path::PathBuf {
+    let exe_dir = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.to_path_buf()))
+        .unwrap_or_else(|| std::path::PathBuf::from("."));
+    exe_dir.join("lookup_table.bin")
+}
+
+/// Essayer de charger la table depuis le fichier de cache.
+/// Retourne None si le fichier est absent, invalide ou corrompu.
+fn load_table_from_disk() -> Option<Vec<u32>> {
+    let path = cache_file_path();
+    let bytes = std::fs::read(&path).ok()?;
+
+    if bytes.len() != CACHE_FILE_SIZE {
+        return None;
+    }
+    if &bytes[..8] != CACHE_MAGIC {
+        return None;
+    }
+
+    let mut table = Vec::with_capacity(NUM_5_CARD_HANDS);
+    for chunk in bytes[8..].chunks_exact(4) {
+        table.push(u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]));
+    }
+    Some(table)
+}
+
+/// Sauvegarder la table dans le fichier de cache.
+fn save_table_to_disk(table: &[u32]) {
+    let path = cache_file_path();
+    let mut bytes = Vec::with_capacity(CACHE_FILE_SIZE);
+    bytes.extend_from_slice(CACHE_MAGIC);
+    for score in table {
+        bytes.extend_from_slice(&score.to_le_bytes());
+    }
+    let _ = std::fs::write(&path, bytes);
+}
+
+/// Construire la table en énumérant toutes les combinaisons de 5 cartes.
+fn build_table() -> Vec<u32> {
     let mut table = vec![0u32; NUM_5_CARD_HANDS];
 
     // Énumérer toutes les combinaisons de 5 cartes parmi 52
@@ -169,6 +212,20 @@ pub static LOOKUP_TABLE: Lazy<Vec<u32>> = Lazy::new(|| {
         }
     }
 
+    table
+}
+
+/// Table de lookup : rang de combinaison de 5 cartes → score u32.
+///
+/// Chargée depuis le fichier `lookup_table.bin` (à côté de l'exe) si présent,
+/// sinon construite puis sauvegardée (~2-5 sec, une seule fois).
+/// Taille en mémoire : 2 598 960 entrées × 4 octets ≈ 10 Mo.
+pub static LOOKUP_TABLE: Lazy<Vec<u32>> = Lazy::new(|| {
+    if let Some(table) = load_table_from_disk() {
+        return table;
+    }
+    let table = build_table();
+    save_table_to_disk(&table);
     table
 });
 
