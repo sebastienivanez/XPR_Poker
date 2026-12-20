@@ -11,7 +11,7 @@ use std::thread;
 use eframe::egui::{self, Color32, RichText};
 
 use core::card::Card;
-use core::equity::EquityResult;
+use core::equity::{CalcMode, EquityResult};
 use core::game::GameState;
 use ui::card_picker::{card_grid, empty_card_slot, small_card};
 use ui::equity_panel::{equity_panel, equity_placeholder};
@@ -122,13 +122,14 @@ impl PokerApp {
         let p1 = self.game.player1.cards().unwrap();
         let p2 = self.game.player2.cards().unwrap();
         let board: Vec<Card> = self.game.board.clone();
+        let mode = self.game.calc_mode;
         let tx = self.calc_tx.clone();
 
         self.calculating = true;
         self.equity_result = None;
 
         thread::spawn(move || {
-            let result = core::equity::calculate_equity(&p1, &p2, &board);
+            let result = core::equity::calculate_equity(&p1, &p2, &board, mode);
             let _ = tx.send(CalcMessage::Result(result));
         });
     }
@@ -290,6 +291,47 @@ impl eframe::App for PokerApp {
                             self.game.clear_board();
                             self.recalculate();
                         }
+                    });
+
+                    ui.add_space(12.0);
+                    ui.separator();
+                    ui.add_space(8.0);
+
+                    // === Mode de calcul ===
+                    ui.vertical_centered(|ui| {
+                        ui.label(RichText::new("Mode de calcul").strong());
+                    });
+                    ui.add_space(4.0);
+
+                    ui.horizontal(|ui| {
+                        if ui
+                            .selectable_label(
+                                self.game.calc_mode == CalcMode::Classic,
+                                "Classique",
+                            )
+                            .clicked()
+                        {
+                            self.game.calc_mode = CalcMode::Classic;
+                            self.recalculate();
+                        }
+                        if ui
+                            .selectable_label(
+                                self.game.calc_mode == CalcMode::Lookup,
+                                "⚡ Lookup",
+                            )
+                            .clicked()
+                        {
+                            self.game.calc_mode = CalcMode::Lookup;
+                            self.recalculate();
+                        }
+                    });
+                    ui.vertical_centered(|ui| {
+                        ui.label(
+                            RichText::new(self.game.calc_mode.description())
+                                .size(10.0)
+                                .italics()
+                                .color(Color32::GRAY),
+                        );
                     });
 
                     ui.add_space(12.0);

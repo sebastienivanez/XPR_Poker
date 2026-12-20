@@ -245,14 +245,16 @@ pub fn mask_to_ids(mask: u64) -> Vec<u8> {
     ids
 }
 
-/// Extraire les ids de cartes dans un array de taille fixe (triés).
+/// Extraire les ids de cartes dans un slice (triés).
 /// Retourne le nombre de cartes trouvées.
 #[inline]
-pub fn mask_to_ids_array(mask: u64, out: &mut [u8; 7]) -> usize {
+pub fn mask_to_ids_array(mask: u64, out: &mut [u8]) -> usize {
     let mut count = 0;
     for id in 0..52u8 {
         if mask & (1u64 << id) != 0 {
-            out[count] = id;
+            if count < out.len() {
+                out[count] = id;
+            }
             count += 1;
         }
     }
