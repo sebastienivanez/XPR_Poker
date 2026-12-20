@@ -39,6 +39,7 @@ struct PokerApp {
     calculating: bool,
     calc_tx: Sender<CalcMessage>,
     calc_rx: Receiver<CalcMessage>,
+    first_frame: bool,
 }
 
 impl PokerApp {
@@ -52,6 +53,7 @@ impl PokerApp {
             calculating: false,
             calc_tx: tx,
             calc_rx: rx,
+            first_frame: true,
         }
     }
 
@@ -182,6 +184,13 @@ impl PokerApp {
 
 impl eframe::App for PokerApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        // Forcer la maximisation au premier frame (with_maximized du builder
+        // est écrasé par inner_size dans certains environnements DPI).
+        if self.first_frame {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(true));
+            self.first_frame = false;
+        }
+
         // Vérifier les résultats de calcul en arrière-plan
         self.poll_calc_result();
 
@@ -425,7 +434,7 @@ impl eframe::App for PokerApp {
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_inner_size([950.0, 750.0])
+            .with_maximized(true)
             .with_title("XPR Poker — Calculateur d'Equity"),
         ..Default::default()
     };

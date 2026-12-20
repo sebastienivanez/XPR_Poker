@@ -16,7 +16,7 @@ fn card_bg_color(card: &Card) -> Color32 {
 /// Retourne true si la carte a été cliquée.
 pub fn card_button(ui: &mut Ui, card: &Card, enabled: bool) -> bool {
     let (rect, response) = ui.allocate_exact_size(
-        egui::vec2(42.0, 56.0),
+        egui::vec2(38.0, 50.0),
         egui::Sense::click(),
     );
 
@@ -40,7 +40,7 @@ pub fn card_button(ui: &mut Ui, card: &Card, enabled: bool) -> bool {
             rect.left_top() + egui::vec2(4.0, 2.0),
             egui::Align2::LEFT_TOP,
             card.rank.as_str(),
-            egui::FontId::proportional(14.0),
+            egui::FontId::proportional(13.0),
             text_color,
         );
 
@@ -49,7 +49,7 @@ pub fn card_button(ui: &mut Ui, card: &Card, enabled: bool) -> bool {
             rect.center(),
             egui::Align2::CENTER_CENTER,
             card.suit.as_symbol(),
-            egui::FontId::proportional(20.0),
+            egui::FontId::proportional(18.0),
             text_color,
         );
     }
@@ -62,28 +62,50 @@ pub fn card_button(ui: &mut Ui, card: &Card, enabled: bool) -> bool {
     response.clicked() && enabled
 }
 
-/// Grille de sélection de cartes (13 rangs × 4 couleurs).
+/// Grille de sélection de cartes compactée sur 2 colonnes (13 rangs).
+/// Colonne gauche : A K Q J 10 9 8 — Colonne droite : 7 6 5 4 3 2.
 /// Retourne la carte sélectionnée si l'utilisateur clique.
 pub fn card_grid(ui: &mut Ui, is_card_disabled: &dyn Fn(&Card) -> bool) -> Option<Card> {
     let mut selected = None;
 
-    ui.vertical(|ui| {
-        for rank in Rank::ALL.iter().rev() {
-            ui.horizontal(|ui| {
-                ui.label(
-                    RichText::new(rank.as_str())
-                        .monospace()
-                        .size(12.0),
-                );
-                for suit in Suit::ALL {
-                    let card = Card::new(*rank, suit);
-                    let disabled = is_card_disabled(&card);
-                    if card_button(ui, &card, !disabled) {
-                        selected = Some(card);
+    // Rangs du plus haut au plus bas : A, K, Q, J, 10, 9, 8, 7, 6, 5, 4, 3, 2
+    let ranks: Vec<Rank> = Rank::ALL.iter().rev().copied().collect();
+    let (left_ranks, right_ranks) = ranks.split_at(7);
+
+    ui.horizontal(|ui| {
+        // Colonne gauche : A → 8
+        ui.vertical(|ui| {
+            for rank in left_ranks {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(rank.as_str()).monospace().size(12.0));
+                    for suit in Suit::ALL {
+                        let card = Card::new(*rank, suit);
+                        let disabled = is_card_disabled(&card);
+                        if card_button(ui, &card, !disabled) {
+                            selected = Some(card);
+                        }
                     }
-                }
-            });
-        }
+                });
+            }
+        });
+
+        ui.add_space(24.0);
+
+        // Colonne droite : 7 → 2
+        ui.vertical(|ui| {
+            for rank in right_ranks {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(rank.as_str()).monospace().size(12.0));
+                    for suit in Suit::ALL {
+                        let card = Card::new(*rank, suit);
+                        let disabled = is_card_disabled(&card);
+                        if card_button(ui, &card, !disabled) {
+                            selected = Some(card);
+                        }
+                    }
+                });
+            }
+        });
     });
 
     selected
